@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asset Tracker — Portfolio Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Animated Mandala Background (populated by JS) -->
+  <div class="mandala-bg" aria-hidden="true">
+    <svg id="mandalaSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <!-- ===== HEADER ===== -->
+  <header class="app-header">
+    <div class="header-left">
+      <svg class="header-logo" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="30" cy="30" r="28" fill="none" stroke="#c9a84c" stroke-width="1"/>
+        <circle cx="30" cy="30" r="20" fill="none" stroke="#7b5ea7" stroke-width="0.8"/>
+        <circle cx="30" cy="30" r="12" fill="none" stroke="#c9a84c" stroke-width="1"/>
+        <circle cx="30" cy="30" r="4" fill="#c9a84c"/>
+        <ellipse cx="30" cy="8"  rx="4" ry="10" fill="none" stroke="#c9a84c" stroke-width="0.8" transform="rotate(0 30 30)"/>
+        <ellipse cx="30" cy="8"  rx="4" ry="10" fill="none" stroke="#c9a84c" stroke-width="0.8" transform="rotate(45 30 30)"/>
+        <ellipse cx="30" cy="8"  rx="4" ry="10" fill="none" stroke="#c9a84c" stroke-width="0.8" transform="rotate(90 30 30)"/>
+        <ellipse cx="30" cy="8"  rx="4" ry="10" fill="none" stroke="#c9a84c" stroke-width="0.8" transform="rotate(135 30 30)"/>
+        <ellipse cx="30" cy="8"  rx="4" ry="10" fill="none" stroke="#7b5ea7" stroke-width="0.6" transform="rotate(22.5 30 30)"/>
+        <ellipse cx="30" cy="8"  rx="4" ry="10" fill="none" stroke="#7b5ea7" stroke-width="0.6" transform="rotate(67.5 30 30)"/>
+        <ellipse cx="30" cy="8"  rx="4" ry="10" fill="none" stroke="#7b5ea7" stroke-width="0.6" transform="rotate(112.5 30 30)"/>
+        <ellipse cx="30" cy="8"  rx="4" ry="10" fill="none" stroke="#7b5ea7" stroke-width="0.6" transform="rotate(157.5 30 30)"/>
+      </svg>
+      <div class="header-title-group">
+        <h1 class="app-title">Asset Tracker</h1>
+        <span class="app-subtitle">Portfolio Dashboard</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="last-refresh-label" id="lastRefreshLabel"></span>
+      <button class="btn-refresh" id="btnRefresh" aria-label="Refresh all prices">
+        <span class="refresh-icon" aria-hidden="true">↻</span>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== STATS BAR ===== -->
+  <section class="stats-bar" aria-label="Portfolio Summary">
+    <div class="stat-item">
+      <span class="stat-label">Total Value</span>
+      <span class="stat-value" id="statTotalValue">$0.00</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">24h Change</span>
+      <span class="stat-value" id="stat24h">—</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Total P&amp;L</span>
+      <span class="stat-value" id="statPL">—</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Assets</span>
+      <span class="stat-value" id="statCount">0</span>
+    </div>
+  </section>
+
+  <!-- ===== TOP MOVERS ===== -->
+  <section class="top-movers" id="topMovers" aria-label="Top Movers" style="display:none">
+    <div class="movers-col">
+      <span class="movers-label gainers-label">▲ Top Gainers</span>
+      <div class="movers-list" id="topGainers"></div>
+    </div>
+    <div class="movers-divider" aria-hidden="true"></div>
+    <div class="movers-col">
+      <span class="movers-label losers-label">▼ Top Losers</span>
+      <div class="movers-list" id="topLosers"></div>
+    </div>
+  </section>
+
+  <!-- ===== FILTER TABS + SORT ===== -->
+  <nav class="filter-tabs" id="filterTabs" role="tablist" aria-label="Filter by asset type">
+    <button class="tab active" data-filter="all"     role="tab" aria-selected="true">All</button>
+    <button class="tab tab-stock"   data-filter="stock"   role="tab" aria-selected="false">📈 Stocks</button>
+    <button class="tab tab-crypto"  data-filter="crypto"  role="tab" aria-selected="false">₿ Crypto</button>
+    <button class="tab tab-pokemon" data-filter="pokemon" role="tab" aria-selected="false">⭐ Pokemon</button>
+    <button class="tab tab-cs"      data-filter="cs"      role="tab" aria-selected="false">🔫 CS Items</button>
+    <div class="sort-controls" aria-label="Sort options">
+      <span class="sort-label">Sort</span>
+      <select class="sort-select" id="sortSelect" aria-label="Sort assets by">
+        <option value="value">Value</option>
+        <option value="pl_pct">P&amp;L %</option>
+        <option value="pl_abs">P&amp;L $</option>
+        <option value="change24h">24h Change</option>
+        <option value="price">Price</option>
+        <option value="name">Name A→Z</option>
+        <option value="date_added">Date Added</option>
+        <option value="date_purchased">Date Purchased</option>
+      </select>
+      <button class="sort-dir-btn" id="sortDirBtn" aria-label="Toggle sort direction" title="Toggle direction">↓</button>
+    </div>
+  </nav>
+
+  <!-- ===== ASSET GRID ===== -->
+  <main class="asset-grid" id="assetGrid" aria-label="Asset cards">
+
+    <!-- Empty State -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-mandala" aria-hidden="true">◈</div>
+      <h2 class="empty-title">Your portfolio is empty</h2>
+      <p class="empty-subtitle">Start tracking stocks, crypto, Pokemon cards, and CS items.</p>
+      <button class="btn-primary btn-add-empty" id="btnAddEmpty">+ Add Your First Asset</button>
+    </div>
+
+  </main>
+
+  <!-- ===== FLOATING ADD BUTTON ===== -->
+  <button class="fab-add" id="fabAdd" aria-label="Add new asset" title="Add asset">
+    <span aria-hidden="true">+</span>
+  </button>
+
+  <!-- ===== ADD / EDIT ASSET MODAL ===== -->
+  <div class="modal-overlay" id="modalOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Manage Asset">
+    <div class="modal-panel" id="modalPanel">
+      <button class="modal-close" id="modalClose" aria-label="Close modal">×</button>
+
+      <!-- STEP 1: Type Selector -->
+      <div class="modal-step" id="stepType">
+        <h2 class="modal-title">Add Asset</h2>
+        <p class="modal-subtitle">Choose asset category</p>
+        <div class="type-grid">
+          <button class="type-btn type-stock"   data-type="stock"   aria-label="Add Stock">
+            <span class="type-icon" aria-hidden="true">📈</span>
+            <span class="type-label">Stock</span>
+            <span class="type-desc">Equities &amp; ETFs</span>
+          </button>
+          <button class="type-btn type-crypto"  data-type="crypto"  aria-label="Add Crypto">
+            <span class="type-icon" aria-hidden="true">₿</span>
+            <span class="type-label">Crypto</span>
+            <span class="type-desc">Coins &amp; tokens</span>
+          </button>
+          <button class="type-btn type-pokemon" data-type="pokemon" aria-label="Add Pokemon Card">
+            <span class="type-icon" aria-hidden="true">⭐</span>
+            <span class="type-label">Pokemon</span>
+            <span class="type-desc">TCG cards</span>
+          </button>
+          <button class="type-btn type-cs"      data-type="cs"      aria-label="Add CS Item">
+            <span class="type-icon" aria-hidden="true">🔫</span>
+            <span class="type-label">CS Item</span>
+            <span class="type-desc">Steam market</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Search -->
+      <div class="modal-step hidden" id="stepSearch">
+        <button class="btn-back" id="btnBack" aria-label="Back to type selection">← Back</button>
+        <h2 class="modal-title" id="searchTitle">Search</h2>
+        <p class="modal-hint" id="searchHint"></p>
+        <div class="search-box">
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="Type to search..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div class="search-spinner hidden" id="searchSpinner" aria-label="Searching..."></div>
+        </div>
+        <div class="search-results" id="searchResults" role="listbox" aria-label="Search results">
+          <p class="search-placeholder" id="searchPlaceholder">Start typing to search</p>
+        </div>
+      </div>
+
+      <!-- STEP 3: Details (Quantity / Purchase Price) -->
+      <div class="modal-step hidden" id="stepDetails">
+        <button class="btn-back" id="btnBackToSearch" aria-label="Back to search">← Back</button>
+        <h2 class="modal-title" id="detailsTitle">Add Details</h2>
+        <div class="selected-preview" id="selectedPreview"></div>
+        <div class="form-fields">
+          <div class="form-group">
+            <label for="inputQuantity" class="form-label">Quantity</label>
+            <input
+              type="number"
+              id="inputQuantity"
+              class="form-input"
+              placeholder="0.00"
+              min="0"
+              step="any"
+              inputmode="decimal"
+            />
+          </div>
+          <div class="form-group">
+            <label for="inputPurchasePrice" class="form-label">
+              Purchase Price <span class="form-label-hint">(per unit, optional)</span>
+            </label>
+            <input
+              type="number"
+              id="inputPurchasePrice"
+              class="form-input"
+              placeholder="0.00"
+              min="0"
+              step="any"
+              inputmode="decimal"
+            />
+          </div>
+          <div class="form-group">
+            <label for="inputPurchaseDate" class="form-label">
+              Purchase Date <span class="form-label-hint">(optional)</span>
+            </label>
+            <input
+              type="date"
+              id="inputPurchaseDate"
+              class="form-input form-input-date"
+            />
+          </div>
+        </div>
+        <button class="btn-primary btn-confirm" id="btnConfirmAdd">Add to Portfolio</button>
+      </div>
+
+      <!-- EDIT MODE: just step 3 content, but save changes -->
+      <div class="modal-step hidden" id="stepEdit">
+        <h2 class="modal-title">Edit Asset</h2>
+        <div class="selected-preview" id="editPreview"></div>
+        <div class="form-fields">
+          <div class="form-group">
+            <label for="editQuantity" class="form-label">Quantity</label>
+            <input
+              type="number"
+              id="editQuantity"
+              class="form-input"
+              placeholder="0.00"
+              min="0"
+              step="any"
+              inputmode="decimal"
+            />
+          </div>
+          <div class="form-group">
+            <label for="editPurchasePrice" class="form-label">
+              Purchase Price <span class="form-label-hint">(per unit, optional)</span>
+            </label>
+            <input
+              type="number"
+              id="editPurchasePrice"
+              class="form-input"
+              placeholder="0.00"
+              min="0"
+              step="any"
+              inputmode="decimal"
+            />
+          </div>
+          <div class="form-group">
+            <label for="editPurchaseDate" class="form-label">
+              Purchase Date <span class="form-label-hint">(optional)</span>
+            </label>
+            <input
+              type="date"
+              id="editPurchaseDate"
+              class="form-input form-input-date"
+            />
+          </div>
+        </div>
+        <button class="btn-primary btn-confirm" id="btnSaveEdit">Save Changes</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== TOAST NOTIFICATION ===== -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ===== SCRIPTS ===== -->
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
